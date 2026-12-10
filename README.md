@@ -125,7 +125,8 @@ flowchart LR
 
 ## Engineering practices
 
-- **Tests:** about 290 JVM unit tests across the four modules (engine, filtering, statistics, records, gamification and coach scenario suites, BLE parsing, Room migrations, backup round trips, the tracking service on a virtual clock), plus instrumented UI tests on the emulator (permission flow, map, two-finger map gestures).
+- **Tests:** over 330 JVM unit tests across the four modules (engine, filtering, statistics, records, gamification and coach scenario suites, BLE parsing, Room migrations, backup round trips, the tracking service on a virtual clock), plus instrumented tests on the emulator: permission flow, map, two-finger map gestures, backup and restore (screen rotation during an export, database errors, the app closed during an export) and GPX reading with Android's own XML parser.
+- **Security:** GPX import refuses any DOCTYPE or ENTITY declaration (no XXE or entity expansion), files over 100 MB, more than 200,000 points, text encodings the check cannot read, and impossible coordinates. Backup restore has limits for the whole file, for each item and for each list; a damaged file is refused, and goals, pauses and contracts the app could never have written are dropped. Plain HTTP is blocked through `network_security_config.xml`, also on Android 8, where it is not blocked by default. Android's cloud backup and device-to-device transfer are switched off. Security problems are reported privately, as [SECURITY.md](SECURITY.md) describes.
 - **CI:** GitHub Actions on every push and pull request: build, Android Lint, Licensee licence check, the Play-services block and all unit tests. Actions are pinned to commit SHAs, the Gradle wrapper JAR is verified against its published checksum, and every dependency is checked against the SHA-256 checksums in `gradle/verification-metadata.xml`.
 - **Licences:** `DEPENDENCIES.md` and `ASSETS.md` list every library and asset with its licence; nothing closed-source ships.
 - **Process:** one branch per milestone, merged after review; APIs, permissions and licences are checked against official documentation before they are used, and the reason for a non-obvious choice is noted in the code where it applies.
@@ -218,7 +219,9 @@ Planned, not built yet:
 
 ## How this was built
 
-This project is developed with an AI coding agent (Claude Code) working from a written plan and companion specs for gamification and coaching. The human owner sets the product goals and architecture, makes the product decisions, reviews each milestone and tests it on a real phone. The agent writes the code and tests, checks APIs and licences against official sources, and verifies each change in the Android Emulator before handing it over.
+This project is developed with an AI coding agent (Claude Code) working from a written plan and design specs kept by the owner. The human owner sets the product goals and architecture, makes the product decisions, reviews each milestone and tests it on a real phone. The agent writes the code and tests, checks APIs and licences against official sources, and verifies each change in the Android Emulator before handing it over.
+
+An external security audit reviewed the code. Its findings became a written fix plan, and each fix was made test-first: a failing test before the fix wherever one was possible. A second review then checked the fixes against the plan. The finding IDs (`S-01`, `R-04` and so on) are noted in the code and tests where each fix applies.
 
 The main design decisions from those specs:
 
