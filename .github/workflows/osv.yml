@@ -1,0 +1,42 @@
+# Weekly check of all dependencies against the OSV.dev vulnerability database (decision 5,
+# 2026-12-10). A known vulnerability in a dependency that ships in the app fails the run; one in
+# a build-time component only adds a warning. Checksums (verification-metadata.xml) prove that an
+# artifact is the expected one; this check tells whether that expected one has a known problem.
+# Same pinned actions as build.yml. Scheduled runs only happen on the default branch.
+name: Dependency vulnerabilities
+
+on:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  osv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify Gradle wrapper JAR against Gradle's published checksum
+        run: |
+          version=$(sed -nE 's#^distributionUrl=.*/gradle-([0-9.]+)-bin\.zip#\1#p' gradle/wrapper/gradle-wrapper.properties)
+          expected=$(curl -fsSL "https://services.gradle.org/distributions/gradle-${version}-wrapper.jar.sha256")
+          echo "${expected}  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Install Android SDK platform 37.1 and build tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0" > /dev/null
+
+      - name: List the dependencies that ship in the app
+        run: ./gradlew -q --no-daemon :app:dependencies --configuration releaseRuntimeClasspath > runtime-deps.txt
+
+      - name: Check all dependencies against OSV.dev
+        run: python3 -I tools/osv-check.py gradle/verification-metadata.xml runtime-deps.txt
