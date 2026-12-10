@@ -19,7 +19,7 @@
 
 ## Highlights
 
-- **Eyes-free during a run.** Everything is chosen before the start ("Plan my run"); while running, the app talks only through generated beeps and vibration patterns (km signals, walk-run switches, heart-rate zone hint). The screen never has to be touched mid-run.
+- **Eyes-free during a run.** Everything is chosen before the start ("Plan my run"); while running, the app talks only through generated beeps and vibration patterns (km signals, walk-run switches, heart-rate zone hint, GPS lost and back). The screen never has to be touched mid-run.
 - **No Google Play services, anywhere.** GPS comes straight from Android's `LocationManager`, maps from MapLibre and OpenFreeMap. The Gradle build fails if any Play services or Firebase artifact shows up, even transitively.
 - **Background recording done the Android 14+ way.** A foreground service of type `location` (plus `connectedDevice` for heart-rate sensors), started only from the visible app, so the app never asks for "Allow all the time" location. Points are buffered and written in batches; a run survives process death and can be resumed.
 - **A testable recording engine.** Track filtering (accuracy limit, physically impossible jumps, a GPS-settling start phase), optional auto-pause, pause segments and distance/pace live in a pure-Kotlin module with no Android imports, and the real service is tested on a virtual clock.
@@ -35,6 +35,7 @@
 - Progress notification with pause, resume and stop, also on the lock screen; a Live Update on Android 16
 - Recovery of an unfinished run after the app was killed
 - Walk-run interval sessions with distinct run/walk signals and vibration
+- A signal of its own (two long tones and vibration) when no GPS position has arrived for 15 s, and another when positions come back; while recording, the notification then says "GPS lost"
 - Steps and cadence from the phone's own step counter, live and per point; late sensor readings are collected on Stop
 
 **Map**

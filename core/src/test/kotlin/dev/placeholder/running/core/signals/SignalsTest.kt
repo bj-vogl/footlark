@@ -141,7 +141,7 @@ class CuePatternsTest {
         val sounds = patterns.values.map { p -> p.tones.map { it.hz to it.ms } }
         assertEquals("each cue has its own sound", sounds.size, sounds.toSet().size)
         val vibrations = patterns.filterValues { it.vibration.isNotEmpty() }
-        assertEquals(setOf(Cue.INTERVAL_RUN, Cue.INTERVAL_WALK, Cue.COMPLETED, Cue.REACHED, Cue.HEAD_HOME), vibrations.keys)
+        assertEquals(setOf(Cue.INTERVAL_RUN, Cue.INTERVAL_WALK, Cue.COMPLETED, Cue.REACHED, Cue.HEAD_HOME, Cue.GPS_LOST, Cue.GPS_BACK), vibrations.keys)
         assertEquals("each vibration has one meaning", vibrations.size, vibrations.values.map { it.vibration }.toSet().size)
     }
 
@@ -155,6 +155,22 @@ class CuePatternsTest {
         assertTrue(walk[1].hz < walk[0].hz)
         assertEquals(listOf(0L, 120, 120, 120), CuePatterns.of(Cue.INTERVAL_RUN).vibration) // 2 short
         assertEquals(listOf(0L, 600), CuePatterns.of(Cue.INTERVAL_WALK).vibration) // 1 long
+    }
+
+    /**
+     * Decision 6 (owner, 2026-12-10): the GPS cues must sound unlike the normal beeps: two long
+     * tones each, which no other cue has, falling when GPS is lost and rising when it is back.
+     */
+    @Test
+    fun gpsCuesAreTwoLongTonesUnlikeAnyOtherCue() {
+        fun longTones(cue: Cue) = CuePatterns.of(cue).tones.count { it.ms >= 400 }
+        val lost = CuePatterns.of(Cue.GPS_LOST).tones
+        val back = CuePatterns.of(Cue.GPS_BACK).tones
+        assertEquals(2, longTones(Cue.GPS_LOST))
+        assertEquals(2, longTones(Cue.GPS_BACK))
+        assertTrue(lost[1].hz < lost[0].hz)
+        assertTrue(back[1].hz > back[0].hz)
+        for (cue in Cue.entries - setOf(Cue.GPS_LOST, Cue.GPS_BACK)) assertTrue("$cue", longTones(cue) <= 1)
     }
 
     @Test

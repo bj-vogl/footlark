@@ -14,7 +14,7 @@ data class CuePattern(val tones: List<Tone>, val vibration: List<Long> = emptyLi
 /**
  * The fixed vocabulary. Every
  * cue has its own sound; vibrations only where the meaning matters without sound (intervals).
- * Pitches: C5 523, E5 659, G5 784, C6 1047, G6 1568; low 392, high 1175.
+ * Pitches: A4 440, C5 523, D5 587, E5 659, G5 784, C6 1047, G6 1568; low 392, high 1175.
  */
 object CuePatterns {
     private const val LOW = 392.0
@@ -27,6 +27,8 @@ object CuePatterns {
     private const val G6 = 1568.0
     private const val BUZZ = 220.0
     private const val SLOW = 330.0
+    private const val A4 = 440.0
+    private const val D5 = 587.0
 
     private val SHORT_SHORT = listOf(0L, 120, 120, 120)
 
@@ -53,6 +55,10 @@ object CuePatterns {
         Cue.HEAD_HOME -> CuePattern(listOf(Tone(BUZZ, 650)), listOf(0L, 450, 150, 450))
         // Three quick low tones, no vibration: easy to tell from the walk signal (two falling) and pause (two low, longer).
         Cue.HEART_RATE_HIGH -> CuePattern(listOf(Tone(SLOW, 100, 60), Tone(SLOW, 100, 60), Tone(SLOW, 100)))
+        // Decision 6: unlike the normal beeps, two long tones (no other cue has two), falling when
+        // GPS is lost and rising when it is back; three long pulses, or a long and a short one.
+        Cue.GPS_LOST -> CuePattern(listOf(Tone(D5, 420, 80), Tone(A4, 420, 60)), listOf(0L, 500, 200, 500, 200, 500))
+        Cue.GPS_BACK -> CuePattern(listOf(Tone(A4, 420, 80), Tone(D5, 420, 60)), listOf(0L, 500, 200, 120))
     }
 }
 

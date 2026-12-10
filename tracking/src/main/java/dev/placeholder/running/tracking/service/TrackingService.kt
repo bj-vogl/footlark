@@ -21,6 +21,7 @@ import dev.placeholder.running.core.recording.TrackPoint
 import dev.placeholder.running.core.signals.Cue
 import dev.placeholder.running.core.signals.CuePatterns
 import dev.placeholder.running.core.signals.CueScheduler
+import dev.placeholder.running.core.signals.GpsWatch
 import dev.placeholder.running.core.signals.IntervalOptions
 import dev.placeholder.running.core.signals.IntervalPlan
 import dev.placeholder.running.core.signals.IntervalRecord
@@ -88,6 +89,7 @@ class TrackingService : Service() {
     private val phaseMarks = mutableListOf<PhaseMark>()
     private var standstillSince: Long? = null // elapsed time when the current auto-pause standstill began
     private var cueJob: Job? = null
+    private var gpsWatch: GpsWatch? = null // "GPS lost" and "back" (decision 6)
 
     /** All database writes go through this lock, in order, so an older batch can never overwrite a newer state. */
     private val writeLock = Mutex()
@@ -248,6 +250,7 @@ class TrackingService : Service() {
     private suspend fun record(engine: RecordingEngine) {
         collectorJob = scope.launch {
             graph.locationSource.fixes.collect { fix ->
+                gpsWatch?.onFix(graph.clock.elapsedMillis())
                 val kept = engine.onFix(fix)
                 if (kept.isNotEmpty()) {
                     pending += kept
@@ -305,6 +308,7 @@ class TrackingService : Service() {
         headHomeBudget = null
         pendingCues.clear()
         cues = CueScheduler(graph.signalSettings)
+        gpsWatch = GpsWatch()
         phaseMarks.clear()
         standstillSince = null
         intervals = options?.let { IntervalSession(it.plan, graph.clock.elapsedMillis(), it.holdWhileStopped) }
@@ -318,8 +322,10 @@ class TrackingService : Service() {
         if (snapshot.status == RunStatus.RECORDING && heartRateAlert?.onSample(snapshot.heartRateBpm, snapshot.movingTimeMillis) == true) {
             out += Cue.HEART_RATE_HIGH
         }
-        // The warning first: safety beats the game.
+        // The warnings first: safety beats the game.
         out.addAll(0, pendingCues.filter { it == Cue.HEAD_HOME })
+        val counting = snapshot.status == RunStatus.RECORDING || snapshot.pauseReason == PauseReason.AUTO
+        gpsWatch?.onTick(elapsed, counting)?.takeIf { it in graph.signalSettings.enabled }?.let { out.add(0, it) }
         out += pendingCues.filter { it != Cue.HEAD_HOME }
         pendingCues.clear()
         intervals?.let { session ->
@@ -357,7 +363,7 @@ class TrackingService : Service() {
         val snapshot = engine.snapshot()
         if (engine.isActive) signal(snapshot)
         Tracking.publish(TrackingState.Active(runId, snapshot, intervals?.status(graph.clock.elapsedMillis())))
-        notification.update(snapshot)
+        notification.update(snapshot, gpsLost = gpsWatch?.isLost == true)
         if (flushNow) flush(snapshot)
     }
 

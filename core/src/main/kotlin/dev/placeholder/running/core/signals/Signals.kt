@@ -28,6 +28,10 @@ enum class Cue {
     HEAD_HOME,
     /** Heart rate above the chosen zone for a while: a hint to slow down (optional, off by default). */
     HEART_RATE_HIGH,
+    /** No position for [GpsWatch.LOST_AFTER_MILLIS] while recording: 2 long falling tones + 3 long vibrations. */
+    GPS_LOST,
+    /** The first position after [GPS_LOST]: 2 long rising tones + a long and a short vibration. */
+    GPS_BACK,
 }
 
 /** How often the progress signal plays. */

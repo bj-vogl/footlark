@@ -36,7 +36,7 @@ internal class TrackingNotification(private val context: Context) {
         manager.deleteNotificationChannel(OLD_CHANNEL_ID)
     }
 
-    fun build(snapshot: RecordingSnapshot?): Notification {
+    fun build(snapshot: RecordingSnapshot?, gpsLost: Boolean = false): Notification {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_run)
             .setOngoing(true)
@@ -60,6 +60,7 @@ internal class TrackingNotification(private val context: Context) {
             snapshot.status == RunStatus.PAUSED && snapshot.pauseReason == PauseReason.AUTO ->
                 context.getString(R.string.tracking_notification_title_auto_paused)
             snapshot.status == RunStatus.PAUSED -> context.getString(R.string.tracking_notification_title_paused)
+            gpsLost -> context.getString(R.string.tracking_notification_title_gps_lost)
             else -> context.getString(R.string.tracking_notification_title_recording)
         }
         val text = "${Format.duration(snapshot.movingTimeMillis)} · ${Format.distanceKm(snapshot.distanceMeters)} km · " +
@@ -78,9 +79,9 @@ internal class TrackingNotification(private val context: Context) {
         return builder.build()
     }
 
-    fun update(snapshot: RecordingSnapshot) {
+    fun update(snapshot: RecordingSnapshot, gpsLost: Boolean = false) {
         // Silently skipped by Android if POST_NOTIFICATIONS is denied; the service keeps running.
-        runCatching { manager.notify(NOTIFICATION_ID, build(snapshot)) }
+        runCatching { manager.notify(NOTIFICATION_ID, build(snapshot, gpsLost)) }
     }
 
     private fun serviceIntent(action: String, requestCode: Int): PendingIntent =

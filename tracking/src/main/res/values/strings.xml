@@ -7,6 +7,7 @@
     <string name="tracking_notification_title_recording">Recording run</string>
     <string name="tracking_notification_title_paused">Run paused</string>
     <string name="tracking_notification_title_auto_paused">Run paused (standing still)</string>
+    <string name="tracking_notification_title_gps_lost">GPS lost</string>
     <string name="tracking_notification_starting">Starting…</string>
     <string name="tracking_action_pause">Pause</string>
     <string name="tracking_action_resume">Resume</string>

@@ -607,4 +607,35 @@ class TrackingServiceTest {
         assertEquals(kept, unfinished.restored.points.size)
         assertEquals(RunStatus.PAUSED.name, unfinished.run.status)
     }
+
+
+    /**
+     * Decision 6 / TRACK-02 (2026-12-10): GPS goes quiet during a run. Before, the run went on
+     * silently without points. Now the runner hears it once after 15 s, the notification says so,
+     * and the first position back is announced too.
+     */
+    @Test
+    fun gpsGoingQuietIsAnnouncedAndShownAndSoIsItsReturn() {
+        command(TrackingService.ACTION_START)
+        awaitUntil("run row created") { (Tracking.state.value as? TrackingState.Active)?.runId != null }
+        var meters = 0.0
+        fun second(withFix: Boolean) {
+            now += 1000
+            if (withFix) {
+                meters += 3.0
+                sendFix(meters)
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        }
+        fun title() = shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+            .getNotification(TrackingNotification.NOTIFICATION_ID)?.extras?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString()
+        repeat(10) { second(withFix = true) }
+        assertTrue(graph.played.none { it.second == Cue.GPS_LOST })
+        repeat(20) { second(withFix = false) }
+        assertEquals(1, graph.played.count { it.second == Cue.GPS_LOST })
+        assertEquals("GPS lost", title())
+        repeat(3) { second(withFix = true) }
+        assertEquals(1, graph.played.count { it.second == Cue.GPS_BACK })
+        assertEquals("Recording run", title())
+    }
 }
