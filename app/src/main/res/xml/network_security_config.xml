@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No plain HTTP anywhere (S-08). Android 9 and later block it by default; this also blocks it on
+     Android 8.0 and 8.1, where a custom map style could otherwise load http:// resources
+     unencrypted. Certificate trust stays Android's default (system certificates only). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

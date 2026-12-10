@@ -1,0 +1,1 @@
+First version: GPS recording with optional auto-pause and a lock-screen notification, offline maps, beep and vibration signals, walk-run intervals, run summary with splits and charts, history and statistics, GPX export and import, backup and restore of all runs, Bluetooth heart rate, step counter, goals, badges and exploration squares.

@@ -1,0 +1,42 @@
+# Gradle and build output
+.gradle/
+build/
+*/build/
+.kotlin/
+
+# Local machine settings (SDK path)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Built packages
+*.apk
+*.aab
+*.idsig
+
+# Signing keys and secrets: never commit
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+*.pem
+*.p12
+.env
+.env.*
+
+# Local AI-assistant settings
+.claude/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Logs, emulator screenshots and scratch output
+*.log
+/screenshots/
+*.hprof

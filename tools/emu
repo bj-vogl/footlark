@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Emulator-only entry point for development: every command here reaches the emulator (serial
+# emulator-5554) and never a physical device, even while a phone is connected over USB. If the
+# emulator is not running, commands fail instead of falling back to another connected device.
+#
+#   tools/emu start [avd] [extra emulator flags]   boot headless (default Pixel_API36; any AVD name works), wait until ready
+#   tools/emu stop                                 shut the emulator down
+#   tools/emu adb <args>                           adb pinned to the emulator
+#   tools/emu gradle <tasks/flags>                 ./gradlew with ANDROID_SERIAL=emulator-5554
+#   tools/emu replay <gpx> [rate] [max] [loops]    tools/replay-gpx.sh
+#   tools/emu seed-run <gpx> ["Title"]             tools/seed-run.py
+#   tools/emu seed-many [N] [seed]                 tools/seed-many.py
+#
+# Needs the Android SDK's emulator and adb on PATH, and access to /dev/kvm (hardware
+# virtualisation; on Linux, membership in the kvm group).
+set -euo pipefail
+
+SERIAL=emulator-5554
+export ANDROID_SERIAL=$SERIAL
+cd "$(dirname "$0")/.."
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+
+case "$cmd" in
+  start)
+    avd=${1:-Pixel_API36}
+    [ $# -gt 0 ] && shift
+    log="${TMPDIR:-/tmp}/emulator-$SERIAL.log"
+    if adb -s "$SERIAL" get-state >/dev/null 2>&1; then
+      # Another AVD on the same port would run the tests on the wrong Android version.
+      running=$(adb -s "$SERIAL" emu avd name 2>/dev/null | head -n 1 | tr -d '\r')
+      if [ "$running" != "$avd" ]; then
+        echo "$running is running, not $avd: tools/emu stop first" >&2
+        exit 1
+      fi
+      echo "emulator already running"
+    else
+      emulator -avd "$avd" -no-window -no-audio -no-snapshot-save "$@" >"$log" 2>&1 &
+    fi
+    # Give up after 5 minutes instead of waiting forever on an emulator that did not boot.
+    deadline=$((SECONDS + 300))
+    until [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+      if [ $SECONDS -ge $deadline ]; then
+        echo "emulator did not boot within 5 minutes; see $log" >&2
+        exit 1
+      fi
+      sleep 5
+    done
+    echo "emulator ready"
+    ;;
+  stop)
+    adb -s "$SERIAL" emu kill
+    ;;
+  adb)
+    # Global options come before the adb command: no global options at all, so no second serial,
+    # -d (USB device), -t or another server. Options after the command (logcat -d) are fine.
+    # Server-wide commands (kill-server, connect, …) would disturb the phone's connection too.
+    case "${1:-}" in
+      -*) echo "tools/emu adb: global option '$1' is not allowed (emulator only)" >&2; exit 2 ;;
+    esac
+    case "${1:-}" in
+      kill-server|start-server|connect|disconnect|pair|reconnect|forward|reverse|-a)
+        echo "tools/emu adb: '$1' is not allowed (affects every device)" >&2; exit 2 ;;
+    esac
+    exec adb -s "$SERIAL" "$@"
+    ;;
+  gradle)
+    exec ./gradlew "$@"
+    ;;
+  replay)
+    exec tools/replay-gpx.sh "$@"
+    ;;
+  seed-run)
+    exec python3 -I tools/seed-run.py "$@"
+    ;;
+  seed-many)
+    exec python3 -I tools/seed-many.py "$@"
+    ;;
+  *)
+    sed -n '2,15p' "$0" >&2
+    exit 2
+    ;;
+esac

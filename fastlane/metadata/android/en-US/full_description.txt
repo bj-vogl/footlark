@@ -1,0 +1,46 @@
+Record your runs with the phone's GPS, see every route on an OpenStreetMap-based map, and keep all your data on your phone. No account, no ads, no tracking, and no Google services.
+
+<b>Run without looking at the screen</b>
+<ul>
+<li>Choose everything before you start in "Plan my run"; during the run the app speaks only through beeps and vibration</li>
+<li>Walk-run intervals with distinct run and walk signals</li>
+<li>Km signal, optional heart-rate zone beep, record chime</li>
+<li>Optional automatic pause at traffic lights; recording keeps going with the screen off</li>
+<li>Time and distance on the lock screen during a run</li>
+</ul>
+
+<b>Maps</b>
+<ul>
+<li>OpenFreeMap vector maps in light and dark</li>
+<li>Save map areas for use without mobile data</li>
+<li>Your route coloured by pace, with km markers; zoom with two fingers or full screen</li>
+</ul>
+
+<b>After the run</b>
+<ul>
+<li>Splits, pace chart, heart-rate chart and time in zones</li>
+<li>Steps, cadence and step length from the phone's step sensor</li>
+<li>Arrows that compare each run with your records and the last four weeks</li>
+<li>Runs that look like GPS errors are flagged and kept out of records</li>
+</ul>
+
+<b>History and statistics</b>
+<ul>
+<li>Weekly and monthly distance, personal records from 1 km to the marathon</li>
+<li>Export and import GPX, or back up all runs to one file; your data is never locked in</li>
+</ul>
+
+<b>Heart rate</b>
+<ul>
+<li>Any chest strap or watch that broadcasts the standard Bluetooth heart-rate service</li>
+</ul>
+
+<b>Light, optional motivation</b>
+<ul>
+<li>Weekly goal and a weekly streak with planned breaks, capped by a safety rule</li>
+<li>Badges for milestones and healthy habits; exploration squares for running new streets</li>
+<li>Rule-based coach tips that work offline</li>
+<li>No points, levels or daily streaks; every part can be switched off</li>
+</ul>
+
+Map data © OpenStreetMap contributors. Map tiles by OpenFreeMap, © OpenMapTiles.
