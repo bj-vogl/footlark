@@ -48,6 +48,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.math.abs
 
 /** Test application that hands the service fakes instead of the real GPS. */
@@ -531,6 +532,50 @@ class TrackingServiceTest {
         sql.execSQL("UPDATE test_fail SET on_ = 0")
         awaitUntil("finished") { Tracking.state.value is TrackingState.Finished }
         assertEquals(kept, runBlocking { db.runDao().pointCount(id) })
+        dbThread.shutdown()
+    }
+
+    /**
+     * TRACK-01 (external review 2, 2026-12-10): the service is destroyed while one save waits for
+     * the database and the next one waits for its turn. Before, onDestroy saved only the points not
+     * yet handed to a save; the waiting save needs the main thread, which onDestroy blocks, and was
+     * then cancelled, so its points (up to 5 s) were lost. Now onDestroy also writes every batch
+     * whose save has not finished, after the running save and with the newest state.
+     */
+    @Test
+    fun pointsOfSavesStillWaitingWhenTheServiceIsDestroyedAreStored() {
+        val dbThread = ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, LinkedBlockingQueue())
+        controller.destroy()
+        db.close()
+        db = Room.inMemoryDatabaseBuilder(app, RunningDatabase::class.java)
+            .setQueryExecutor(dbThread).setTransactionExecutor(dbThread).build()
+        graph = FakeGraph(db) { now }
+        app.graph = graph
+        controller = Robolectric.buildService(TrackingService::class.java).create()
+
+        command(TrackingService.ACTION_START)
+        awaitUntil("run row created") { (Tracking.state.value as? TrackingState.Active)?.runId != null }
+        val id = (Tracking.state.value as TrackingState.Active).runId!!
+        val hold = CountDownLatch(1)
+        dbThread.execute { hold.await() }
+        var meters = 0.0
+        fun runFor(seconds: Int) = repeat(seconds) {
+            now += 1000
+            meters += 3.0
+            sendFix(meters)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        }
+        runFor(20) // the first save waits for the database
+        awaitUntil("save waiting for the database") { dbThread.queue.isNotEmpty() }
+        runFor(10) // the next save waits for the first one
+        val kept = Tracking.liveTrack.value.points.size
+        val elapsed = ((Tracking.state.value as TrackingState.Active).snapshot).elapsedTimeMillis
+
+        thread { Thread.sleep(300); hold.countDown() } // while onDestroy waits
+        controller.destroy()
+
+        awaitUntil("all $kept points stored") { runBlocking { db.runDao().pointCount(id) } == kept }
+        assertEquals("newest state stored", elapsed, runBlocking { db.runDao().getRun(id) }!!.elapsedTimeMs)
         dbThread.shutdown()
     }
 

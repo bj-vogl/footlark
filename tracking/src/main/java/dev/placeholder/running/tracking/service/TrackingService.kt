@@ -92,6 +92,17 @@ class TrackingService : Service() {
     /** All database writes go through this lock, in order, so an older batch can never overwrite a newer state. */
     private val writeLock = Mutex()
 
+    /**
+     * TRACK-01: onDestroy cannot wait for [writeLock], whose holder needs the main thread that
+     * onDestroy blocks. So the database calls of periodic saves and of onDestroy also take this
+     * lock, which is taken and released on the IO thread, and a save older than one already
+     * written is skipped: onDestroy's save holds its points ([unsaved]).
+     */
+    private val ioLock = Mutex()
+    private var saveVersion = 0L // main thread: the newest save handed out
+    private var writtenVersion = 0L // guarded by ioLock: the newest save written
+    private val unsaved = linkedMapOf<Long, List<TrackPoint>>() // main thread: batches of saves not finished yet, oldest first
+
     override fun onCreate() {
         super.onCreate()
         notification = TrackingNotification(this).also { it.createChannel() }
@@ -355,18 +366,28 @@ class TrackingService : Service() {
         val batch = pending.toList()
         pending.clear()
         val now = graph.clock.nowMillis()
+        val version = ++saveVersion
+        unsaved[version] = batch
         scope.launch {
             writeLock.withLock {
                 val result = withContext(Dispatchers.IO) {
-                    runCatching { graph.runRepository.saveProgress(id, batch, snapshot, now) }
+                    runCatching { writeInOrder(version) { graph.runRepository.saveProgress(id, batch, snapshot, now) } }
                 }
                 // Back on the main thread, where `pending` lives: keep the batch for the next try.
+                unsaved.remove(version)
                 result.onFailure {
                     Log.e(TAG, "Saving ${batch.size} points failed; retrying with the next batch", it)
                     pending.addAll(0, batch)
                 }
             }
         }
+    }
+
+    /** Runs [save] unless a newer save is already written (see [ioLock]). */
+    private suspend fun writeInOrder(version: Long, save: suspend () -> Unit) = ioLock.withLock {
+        if (version < writtenVersion) return@withLock
+        save()
+        writtenVersion = version
     }
 
     private fun stopRun() {
@@ -471,6 +492,7 @@ class TrackingService : Service() {
         headHome = null
         pendingCues.clear()
         pending.clear()
+        unsaved.clear()
         stopping = false
         if (startAfterStop) {
             startAfterStop = false
@@ -491,10 +513,13 @@ class TrackingService : Service() {
         val engine = engine
         val id = runId
         if (!stopping && engine != null && id != null && engine.isActive) {
-            val batch = pending.toList()
+            // Also the batches of saves that have not finished: one waiting for its turn is cancelled
+            // below (TRACK-01). Points already stored are ignored by their (runId, seq).
+            val batch = unsaved.values.flatten() + pending
             val snapshot = engine.snapshot()
+            val version = ++saveVersion
             runBlocking(Dispatchers.IO) {
-                withTimeoutOrNull(2_000) { graph.runRepository.saveProgress(id, batch, snapshot, graph.clock.nowMillis()) }
+                withTimeoutOrNull(2_000) { writeInOrder(version) { graph.runRepository.saveProgress(id, batch, snapshot, graph.clock.nowMillis()) } }
             }
             Tracking.publish(TrackingState.Idle)
         }
