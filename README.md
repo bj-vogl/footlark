@@ -57,7 +57,7 @@
 - Weekly and monthly distance, totals, personal records (1 km to marathon, longest run, biggest week)
 - Sections that can be folded up or hidden
 - GPX export and import; JSON export of run summaries (no coordinates)
-- Backup of all runs (routes, effort, notes, badges, goals) to one file, and a restore that only adds runs
+- Backup of all runs (routes, effort, notes, badges, goals) to one file, and a restore that only adds runs; the file is not encrypted (see `PRIVACY.md`)
 
 **Sensors**
 - Heart rate: pairing screen for straps and watches that broadcast the standard heart-rate service; live heart rate, per-point storage, five zones from a user-set maximum, optional zone beep
