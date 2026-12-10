@@ -20,7 +20,7 @@ The Licensee plugin checks the full dependency tree on every build, so transitiv
 | MapLibre Native Android, OpenGL variant (`org.maplibre.gl:android-sdk-opengl`) 13.7.1 | Map rendering | BSD-2-Clause | [maplibre/maplibre-native](https://github.com/maplibre/maplibre-native/blob/main/LICENSE.md) | in build |
 | ↳ MapLibre GeoJSON / Turf (`android-sdk-geojson`, `android-sdk-turf`) 6.0.1 | Pulled in by MapLibre | MIT (repository `LICENSE`); the published POM says Apache-2.0. Both are GPL-3.0-compatible | [maplibre/maplibre-java](https://github.com/maplibre/maplibre-java/blob/main/LICENSE) | in build |
 | ↳ MapLibre gestures (`maplibre-android-gestures`) 0.0.4 | Pulled in by MapLibre | BSD-2-Clause | [maplibre/maplibre-gestures-android](https://github.com/maplibre/maplibre-gestures-android/blob/main/LICENSE.md) | in build |
-| OkHttp 4.12.0 (+ Okio), also declared directly | Tile downloads; the app sets its own User-Agent on MapLibre's client | Apache-2.0 | [square/okhttp](https://github.com/square/okhttp) (GitHub now redirects to `lysine-dev/okhttp`) | in build |
+| OkHttp 4.12.1 (+ Okio), also declared directly | Tile downloads; the app sets its own User-Agent on MapLibre's client | Apache-2.0 | [square/okhttp](https://github.com/square/okhttp) (GitHub now redirects to `lysine-dev/okhttp`) | in build |
 | ↳ Timber 5.0.1 | Pulled in by MapLibre (logging) | Apache-2.0 | [JakeWharton/timber](https://github.com/JakeWharton/timber/blob/trunk/LICENSE.txt) | in build |
 | ↳ Gson 2.10.1 | Pulled in by MapLibre GeoJSON | Apache-2.0 | [google/gson](https://github.com/google/gson/blob/main/LICENSE) | in build |
 
